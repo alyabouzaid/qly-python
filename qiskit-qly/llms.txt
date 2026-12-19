@@ -1,0 +1,39 @@
+# qiskit-qly
+
+> Qiskit provider for Qly (https://qly.app). Every device a Qly API key can reach (IBM, IonQ, Amazon Braket devices such as Rigetti and IQM, Clifft, Braket simulators) is a Qiskit BackendV2. SamplerV2 and EstimatorV2 run on any of them. One key, one prepaid balance.
+
+Install: `pip install qiskit-qly` (pulls in qly-sdk and Qiskit >= 1.2).
+Auth: set QLY_API_KEY (a `qly_live_...` key from https://qly.app/settings/api-keys) or pass `QlyProvider(api_key=...)`.
+Billing: jobs are charged to the key's Qly balance. `clifft-sim` and the Braket simulators are free.
+
+## Minimal use
+
+```python
+from qiskit import QuantumCircuit
+from qiskit_qly import QlyProvider
+qc = QuantumCircuit(2, 2); qc.h(0); qc.cx(0, 1); qc.measure([0, 1], [0, 1])
+backend = QlyProvider().get_backend("clifft-sim")
+print(backend.run(qc, shots=1000).result().get_counts())
+```
+
+## API
+
+- `QlyProvider(api_key=None, base_url=None)`: `.backends(name=None, provider=None, simulator=None, online=None)`, `.get_backend(name, provider=None)`. Backend names are Qly device ids (Braket ids are ARNs). `provider` is Qly's provider key: ibm, aws, ionq, clifft, azure, ...
+- `QlyBackend` (BackendV2): `.run(circuits, shots=1024, bit_order=None)` returns `QlyJob`; `.estimate(circuit, shots)` prices a run without submitting; `.calibration()`; `.to_qasm(circuit)`; `.target`; `.qly_provider`; `.is_simulator`.
+- `QlyJob` (JobV1): `.result()` (Qiskit Result with counts), `.status()`, `.qly_job_ids`, `.provenance()` (per circuit: qly_job_id, provider, device, status, cost_cents, qasm sent, run_facts). `.cancel()` raises: Qly has no cancel endpoint.
+- `QlySamplerV2(backend, default_shots=1024)`: BaseSamplerV2. BitArray per classical register. `result[i].metadata["qly"]` holds provenance.
+- `QlyEstimatorV2(backend, options={"default_precision": p})`: BaseEstimatorV2, expectation values from counts, one Qly job per commuting Pauli group per parameter set, 1/p^2 shots each. `result.metadata["qly"]` holds provenance.
+
+## Rules worth knowing
+
+- Check cost first on hardware: `backend.estimate(qc, shots)`. `exact` is False on per-QPU-second devices.
+- Target is Qly's portable gate set (h x y z s sdg t tdg sx sxdg rx ry rz cx cz swap ccx measure), no coupling map. Qly does layout and routing per device. `run()` translates other gates itself.
+- Bit order: results are in Qiskit order for providers ibm, clifft, aws, ionq, rigetti. For any other provider `run()` raises BitOrderError before submitting; pass `bit_order="qiskit"` or `"qubit"` after checking with an x-on-qubit-0 circuit.
+- On Braket-style devices (aws, ionq, rigetti) a qubit measured twice, or a gate after a measurement, is refused before submitting.
+- Errors: qly.InsufficientBalanceError (add credit or use a free simulator), qly.CircuitError (fix the circuit; retrying fails the same way), qly.RateLimitError (.retry_after), qiskit_qly.QlyJobError (a Qly job FAILED or was CANCELLED), qiskit_qly.BitOrderError, qiskit_qly.QlyBackendError.
+
+## Links
+
+- Qly: https://qly.app
+- Source: https://github.com/alyabouzaid/qly-python (folder qiskit-qly)
+- Underlying client: https://pypi.org/project/qly-sdk/

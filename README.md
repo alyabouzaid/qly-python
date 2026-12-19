@@ -11,6 +11,9 @@ pip install qly-sdk
 The PyPI name is `qly-sdk`; everything else is just `qly` — you `import qly`
 and the CLI command is `qly`.
 
+Using Qiskit? [`qiskit-qly`](qiskit-qly/) (in this repo) makes every Qly device
+a Qiskit backend, with SamplerV2 and EstimatorV2.
+
 ## Getting a key
 
 Sign in at [qly.app](https://qly.app), open **API Keys** (`/settings/api-keys`),

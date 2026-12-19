@@ -43,3 +43,7 @@ target-version = "py39"
 python_version = "3.10"
 warn_unused_ignores = true
 disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+# qiskit-qly/ is its own package with its own tests and CI job.
+testpaths = ["tests"]

@@ -1,0 +1,33 @@
+name: qiskit-qly CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["qiskit-qly/**", "src/**", ".github/workflows/qiskit-qly.yml"]
+  pull_request:
+    paths: ["qiskit-qly/**", "src/**", ".github/workflows/qiskit-qly.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python-version: "3.9", qiskit: "qiskit>=1.2,<2" }
+          - { python-version: "3.12", qiskit: "qiskit>=1.4,<2" }
+          - { python-version: "3.12", qiskit: "qiskit>=2,<3" }
+          - { python-version: "3.13", qiskit: "qiskit>=2,<3" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install "${{ matrix.qiskit }}" -e . -e "./qiskit-qly[dev]"
+      - name: Lint
+        working-directory: qiskit-qly
+        run: ruff check src tests examples
+      - name: Test
+        working-directory: qiskit-qly
+        run: pytest -q
