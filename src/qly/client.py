@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 import time
-from typing import Any, Dict, List, NoReturn, Optional, Union
+from typing import Any, NoReturn
 
 import requests
 
@@ -64,11 +64,11 @@ class Qly:
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
+        api_key: str | None = None,
         *,
-        base_url: Optional[str] = None,
+        base_url: str | None = None,
         timeout: float = 30.0,
-        session: Optional[requests.Session] = None,
+        session: requests.Session | None = None,
     ) -> None:
         key = api_key or os.environ.get("QLY_API_KEY")
         if not key:
@@ -95,9 +95,9 @@ class Qly:
         method: str,
         path: str,
         *,
-        json: Optional[Dict[str, Any]] = None,
-        params: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        json: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         url = f"{self.base_url}{path}"
         try:
             resp = self._session.request(
@@ -150,7 +150,7 @@ class Qly:
 
     # -- Devices & balance --------------------------------------------------
 
-    def devices(self) -> List[Device]:
+    def devices(self) -> list[Device]:
         """List the quantum devices available to your account."""
         return devices_from_json(self._request("GET", "/api/v1/devices"))
 
@@ -158,7 +158,7 @@ class Qly:
         """Return your current prepaid credit balance."""
         return Balance.from_json(self._request("GET", "/api/v1/balance"))
 
-    def calibration(self, device: Union[str, Device]) -> Calibration:
+    def calibration(self, device: str | Device) -> Calibration:
         """Live calibration for one device, where the provider publishes it.
 
         :meth:`devices` answers "what can I target"; this answers "is it any
@@ -172,14 +172,14 @@ class Qly:
 
     def estimate(
         self,
-        qasm: Optional[str] = None,
+        qasm: str | None = None,
         *,
         provider: str,
         device: str,
         shots: int = 1024,
         primitive: str = "sampler",
-        observables: Optional[List[str]] = None,
-        circuit: Optional[Any] = None,
+        observables: list[str] | None = None,
+        circuit: Any | None = None,
     ) -> Estimate:
         """What a run would cost, without submitting anything.
 
@@ -193,7 +193,7 @@ class Qly:
                 raise ValueError("Pass either qasm= or circuit=, not both.")
             qasm = _circuit_to_qasm(circuit)
 
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "provider": provider,
             "device": device,
             "shots": shots,
@@ -210,17 +210,17 @@ class Qly:
 
     def submit(
         self,
-        qasm: Optional[str] = None,
+        qasm: str | None = None,
         *,
         provider: str,
         device: str,
         shots: int = 1024,
         primitive: str = "sampler",
-        observables: Optional[List[str]] = None,
-        circuit: Optional[Any] = None,
-        qiskit: Optional[str] = None,
-        ionq_native: Optional[Dict[str, Any]] = None,
-        device_name: Optional[str] = None,
+        observables: list[str] | None = None,
+        circuit: Any | None = None,
+        qiskit: str | None = None,
+        ionq_native: dict[str, Any] | None = None,
+        device_name: str | None = None,
     ) -> Job:
         """Submit a circuit and return immediately with a queued :class:`Job`.
 
@@ -244,7 +244,7 @@ class Qly:
         if primitive == "estimator" and not observables:
             raise ValueError("primitive='estimator' requires observables, e.g. ['ZZ'].")
 
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "provider": provider,
             "device": device,
             "shots": shots,
@@ -262,12 +262,12 @@ class Qly:
 
         return Job.from_json(self._request("POST", "/api/v1/jobs", json=body))
 
-    def get_job(self, job: Union[str, Job]) -> Job:
+    def get_job(self, job: str | Job) -> Job:
         """Fetch the latest status and results for a job."""
         job_id = job.id if isinstance(job, Job) else job
         return Job.from_json(self._request("GET", f"/api/v1/jobs/{job_id}"))
 
-    def jobs(self, limit: int = 20) -> List[Job]:
+    def jobs(self, limit: int = 20) -> list[Job]:
         """List your most recent jobs (newest first)."""
         return jobs_from_json(
             self._request("GET", "/api/v1/jobs", params={"limit": limit})
@@ -275,7 +275,7 @@ class Qly:
 
     def wait(
         self,
-        job: Union[str, Job],
+        job: str | Job,
         *,
         poll_interval: float = 2.0,
         timeout: float = 600.0,
@@ -303,7 +303,7 @@ class Qly:
 
     def run(
         self,
-        qasm: Optional[str] = None,
+        qasm: str | None = None,
         *,
         poll_interval: float = 2.0,
         timeout: float = 600.0,

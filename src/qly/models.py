@@ -7,7 +7,7 @@ preserved on ``.raw`` so the library keeps working when the server adds things.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 _DONE_STATES = {"COMPLETED", "DONE"}
 _FAILED_STATES = {"FAILED", "ERROR", "CANCELLED"}
@@ -23,16 +23,16 @@ class Device:
     qubits: int
     type: str  # "real" or "simulator"
     status: str = "unknown"
-    description: Optional[str] = None
-    price: Optional[str] = None
-    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    description: str | None = None
+    price: str | None = None
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @property
     def is_simulator(self) -> bool:
         return self.type == "simulator"
 
     @classmethod
-    def from_json(cls, d: Dict[str, Any]) -> "Device":
+    def from_json(cls, d: dict[str, Any]) -> Device:
         return cls(
             provider=d.get("provider", ""),
             id=d.get("id", ""),
@@ -55,7 +55,7 @@ class Balance:
     formatted: str
 
     @classmethod
-    def from_json(cls, d: Dict[str, Any]) -> "Balance":
+    def from_json(cls, d: dict[str, Any]) -> Balance:
         cents = int(d.get("balance_cents", 0) or 0)
         return cls(
             cents=cents,
@@ -69,18 +69,18 @@ class Job:
     """A submitted job. Refresh it with :meth:`Qly.get_job`."""
 
     id: str
-    provider: Optional[str] = None
-    device: Optional[str] = None
+    provider: str | None = None
+    device: str | None = None
     status: str = "UNKNOWN"
-    shots: Optional[int] = None
-    primitive: Optional[str] = None
-    results: Optional[Dict[str, Any]] = None
+    shots: int | None = None
+    primitive: str | None = None
+    results: dict[str, Any] | None = None
     error: Any = None
-    qasm: Optional[str] = None
-    estimated_cost_usd: Optional[float] = None
-    cost_cents: Optional[int] = None
-    created_at: Optional[str] = None
-    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    qasm: str | None = None
+    estimated_cost_usd: float | None = None
+    cost_cents: int | None = None
+    created_at: str | None = None
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @property
     def done(self) -> bool:
@@ -98,7 +98,7 @@ class Job:
         return self.status.upper() in _FAILED_STATES
 
     @property
-    def run_facts(self) -> "RunFacts":
+    def run_facts(self) -> RunFacts:
         """What the device reported about this run.
 
         The compiled circuit, which physical qubits it landed on and how long it
@@ -108,7 +108,7 @@ class Job:
         return RunFacts.from_json(self.raw.get("run_facts"))
 
     @property
-    def counts(self) -> Optional[Dict[str, int]]:
+    def counts(self) -> dict[str, int] | None:
         """Measurement histogram, if the job produced one (Sampler jobs)."""
         if isinstance(self.results, dict):
             counts = self.results.get("counts")
@@ -117,7 +117,7 @@ class Job:
         return None
 
     @classmethod
-    def from_json(cls, d: Dict[str, Any]) -> "Job":
+    def from_json(cls, d: dict[str, Any]) -> Job:
         return cls(
             id=str(d.get("id", "")),
             provider=d.get("provider"),
@@ -145,35 +145,35 @@ class RunFacts:
     is not the same as zero.
     """
 
-    shots: Optional[int] = None
+    shots: int | None = None
     #: Time on the device itself, in milliseconds, excluding queueing.
-    execution_ms: Optional[float] = None
-    predicted_ms: Optional[float] = None
+    execution_ms: float | None = None
+    predicted_ms: float | None = None
     #: QPU seconds the device actually reported. None when the provider
     #: withheld the figure and Qly billed from an estimate instead.
-    qpu_seconds: Optional[float] = None
+    qpu_seconds: float | None = None
     #: What the account was billed, measured or not. Equal to qpu_seconds when
     #: the device reported it; set alone when it did not.
-    billed_qpu_seconds: Optional[float] = None
+    billed_qpu_seconds: float | None = None
     #: Queue plus execution, on the provider's own clock.
-    queue_and_run_ms: Optional[float] = None
-    measured_qubits: List[int] = field(default_factory=list)
+    queue_and_run_ms: float | None = None
+    measured_qubits: list[int] = field(default_factory=list)
     #: Which physical qubits the vendor's compiler chose.
-    physical_qubits: List[int] = field(default_factory=list)
+    physical_qubits: list[int] = field(default_factory=list)
     #: The circuit the device actually ran, as native OpenQASM.
-    native_qasm: Optional[str] = None
+    native_qasm: str | None = None
     #: Gate histogram of that native circuit.
-    native_gate_counts: Dict[str, int] = field(default_factory=dict)
-    qubits_requested: Optional[int] = None
-    rewiring: Optional[str] = None
+    native_gate_counts: dict[str, int] = field(default_factory=dict)
+    qubits_requested: int | None = None
+    rewiring: str | None = None
     #: Gate histogram the device reported itself (IonQ).
-    gate_counts: Dict[str, int] = field(default_factory=dict)
-    device_warning: Optional[str] = None
+    gate_counts: dict[str, int] = field(default_factory=dict)
+    device_warning: str | None = None
     #: IonQ's error-mitigated distribution, as state -> probability, when it
     #: sent one. Verbatim from the device: compare it against ``Job.counts``
     #: rather than treating it as already applied to them.
-    debiased_probabilities: Dict[str, float] = field(default_factory=dict)
-    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    debiased_probabilities: dict[str, float] = field(default_factory=dict)
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @property
     def two_qubit_gates(self) -> int:
@@ -188,7 +188,7 @@ class RunFacts:
         return sum(n for g, n in self.native_gate_counts.items() if g.lower() in two_q)
 
     @classmethod
-    def from_json(cls, d: Optional[Dict[str, Any]]) -> "RunFacts":
+    def from_json(cls, d: dict[str, Any] | None) -> RunFacts:
         d = d or {}
         return cls(
             shots=d.get("shots"),
@@ -219,26 +219,36 @@ class Estimate:
     long the QPU will hold the circuit until it has. Those devices return
     ``exact=False`` with a ``cost_range_cents`` and a ``note`` instead of
     dressing an estimate up as a price.
+
+    IBM devices also carry ``resource_units``: the run in IBM's resource units
+    (1 RU = 1 minute of QPU time), which is how IBM counts usage. On your own
+    IBM account it is what the run takes from your allocation, by IBM's rule of
+    thumb (``resource_units_basis == "ibm_rule_of_thumb"``); Qly charges
+    nothing there. On Qly's account it is the RU equivalent of what Qly holds
+    (``"qly_billing"``), and ``cost_cents`` stays the price.
     """
 
     provider: str
     device: str
-    device_name: Optional[str] = None
-    shots: Optional[int] = None
-    billing: Optional[str] = None
+    device_name: str | None = None
+    shots: int | None = None
+    billing: str | None = None
     exact: bool = False
-    cost_cents: Optional[int] = None
-    cost_usd: Optional[float] = None
-    cost_formatted: Optional[str] = None
-    cost_range_cents: Optional[Dict[str, int]] = None
-    note: Optional[str] = None
-    balance_cents: Optional[int] = None
-    sufficient_balance: Optional[bool] = None
-    warnings: List[str] = field(default_factory=list)
-    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    cost_cents: int | None = None
+    cost_usd: float | None = None
+    cost_formatted: str | None = None
+    cost_range_cents: dict[str, int] | None = None
+    note: str | None = None
+    balance_cents: int | None = None
+    sufficient_balance: bool | None = None
+    resource_units: float | None = None
+    resource_units_max: float | None = None
+    resource_units_basis: str | None = None
+    warnings: list[str] = field(default_factory=list)
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @classmethod
-    def from_json(cls, d: Dict[str, Any]) -> "Estimate":
+    def from_json(cls, d: dict[str, Any]) -> Estimate:
         return cls(
             provider=d.get("provider", ""),
             device=d.get("device", ""),
@@ -253,6 +263,9 @@ class Estimate:
             note=d.get("note"),
             balance_cents=d.get("balance_cents"),
             sufficient_balance=d.get("sufficient_balance"),
+            resource_units=d.get("resource_units"),
+            resource_units_max=d.get("resource_units_max"),
+            resource_units_basis=d.get("resource_units_basis"),
             warnings=list(d.get("warnings") or []),
             raw=d,
         )
@@ -264,11 +277,11 @@ class CalibrationMetric:
 
     label: str
     value: Any
-    unit: Optional[str] = None
-    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    unit: str | None = None
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @classmethod
-    def from_json(cls, d: Dict[str, Any]) -> "CalibrationMetric":
+    def from_json(cls, d: dict[str, Any]) -> CalibrationMetric:
         return cls(
             label=d.get("label", ""),
             value=d.get("value"),
@@ -287,17 +300,17 @@ class Calibration:
     """
 
     device: str
-    device_name: Optional[str] = None
-    provider: Optional[str] = None
-    type: Optional[str] = None
-    qubits: Optional[int] = None
-    source: Optional[str] = None
-    fetched_at: Optional[str] = None
-    connectivity: Optional[str] = None
-    technology: Optional[str] = None
-    note: Optional[str] = None
-    metrics: List[CalibrationMetric] = field(default_factory=list)
-    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+    device_name: str | None = None
+    provider: str | None = None
+    type: str | None = None
+    qubits: int | None = None
+    source: str | None = None
+    fetched_at: str | None = None
+    connectivity: str | None = None
+    technology: str | None = None
+    note: str | None = None
+    metrics: list[CalibrationMetric] = field(default_factory=list)
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @property
     def is_live(self) -> bool:
@@ -305,7 +318,7 @@ class Calibration:
         return bool(self.metrics) and self.source not in (None, "simulator", "spec")
 
     @classmethod
-    def from_json(cls, d: Dict[str, Any]) -> "Calibration":
+    def from_json(cls, d: dict[str, Any]) -> Calibration:
         return cls(
             device=d.get("device", ""),
             device_name=d.get("device_name"),
@@ -326,9 +339,9 @@ class Calibration:
         )
 
 
-def devices_from_json(payload: Dict[str, Any]) -> List[Device]:
+def devices_from_json(payload: dict[str, Any]) -> list[Device]:
     return [Device.from_json(d) for d in payload.get("devices", [])]
 
 
-def jobs_from_json(payload: Dict[str, Any]) -> List[Job]:
+def jobs_from_json(payload: dict[str, Any]) -> list[Job]:
     return [Job.from_json(j) for j in payload.get("jobs", [])]

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 
 class QlyError(Exception):
@@ -23,8 +23,8 @@ class InsufficientBalanceError(QlyError):
     def __init__(
         self,
         message: str,
-        estimated_cents: Optional[int] = None,
-        balance_cents: Optional[int] = None,
+        estimated_cents: int | None = None,
+        balance_cents: int | None = None,
     ) -> None:
         super().__init__(message)
         self.estimated_cents = estimated_cents
@@ -34,7 +34,7 @@ class InsufficientBalanceError(QlyError):
 class RateLimitError(QlyError):
     """Too many requests in the current window. ``retry_after`` is in seconds."""
 
-    def __init__(self, message: str, retry_after: Optional[int] = None) -> None:
+    def __init__(self, message: str, retry_after: int | None = None) -> None:
         super().__init__(message)
         self.retry_after = retry_after
 
@@ -63,7 +63,7 @@ class APIError(QlyError):
     """
 
     def __init__(
-        self, message: str, status_code: Optional[int] = None, payload: Any = None
+        self, message: str, status_code: int | None = None, payload: Any = None
     ) -> None:
         super().__init__(message)
         self.status_code = status_code

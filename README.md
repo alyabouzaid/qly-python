@@ -11,6 +11,9 @@ pip install qly-sdk
 The PyPI name is `qly-sdk`; everything else is just `qly` — you `import qly`
 and the CLI command is `qly`.
 
+It needs Python 3.11 or newer. Qiskit 2.7 drops Python 3.10 (2.6 is the last
+release that runs on it), so the SDK moved with it.
+
 ## Getting a key
 
 Sign in at [qly.app](https://qly.app), open **API Keys** (`/settings/api-keys`),
@@ -158,6 +161,15 @@ print(est.sufficient_balance)
 Check `.exact` before treating `.cost_cents` as a price. Per-shot and per-task
 billing is known up front; per-QPU-second billing is not, because nobody knows
 how long the QPU will hold the circuit until it has.
+
+IBM counts usage in resource units (1 RU = 1 minute of QPU time), and IBM
+estimates carry `.resource_units`. If you run IBM on your own account, Qly
+charges nothing and that figure is what the run takes from your IBM allocation:
+
+```python
+est = client.estimate(bell_qasm, provider="ibm", device="ibm_fez", shots=512)
+print(est.resource_units)        # e.g. 0.036 RU, IBM's rule of thumb for this run
+```
 
 ## Device calibration
 
