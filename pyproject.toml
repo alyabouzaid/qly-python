@@ -25,10 +25,19 @@ dependencies = ["requests>=2.25"]
 
 [project.optional-dependencies]
 qiskit = ["qiskit>=1.0"]
+# Qly as a qBraid provider, for qBraid tools such as metriq-gym.
+metriq = ["qiskit>=1.0", "qbraid>=0.12"]
 dev = ["pytest>=7", "responses>=0.23", "ruff>=0.4", "mypy>=1.8", "types-requests"]
 
 [project.scripts]
 qly = "qly.cli:main"
+
+# qBraid finds providers by entry point: load_provider("qly"), load_job(id, provider="qly").
+[project.entry-points."qbraid.providers"]
+qly = "qly.qbraid_provider:QlyProvider"
+
+[project.entry-points."qbraid.jobs"]
+qly = "qly.qbraid_provider:QlyJob"
 
 [project.urls]
 Homepage = "https://qly.app"
@@ -46,3 +55,10 @@ target-version = "py311"
 python_version = "3.11"
 warn_unused_ignores = true
 disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["qbraid.*", "qiskit.*", "rustworkx.*", "metriq_gym.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+markers = ["e2e: runs metriq-gym end to end against a local fake Qly API"]
