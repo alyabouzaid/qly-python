@@ -26,11 +26,11 @@ import os
 import stat
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from .client import DEFAULT_BASE_URL, Qly
 from .exceptions import AuthenticationError, QlyError
-from .models import Calibration, Device, Estimate, Job
+from .models import Device, Job
 from .version import __version__
 
 CONFIG_ENV = "QLY_CONFIG"
@@ -45,7 +45,7 @@ def _config_path() -> Path:
     return base / "qly" / "config.json"
 
 
-def _load_config() -> Dict[str, Any]:
+def _load_config() -> dict[str, Any]:
     path = _config_path()
     try:
         with open(path) as f:
@@ -55,7 +55,7 @@ def _load_config() -> Dict[str, Any]:
         return {}
 
 
-def _save_config(config: Dict[str, Any]) -> Path:
+def _save_config(config: dict[str, Any]) -> Path:
     path = _config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
@@ -68,10 +68,10 @@ def _save_config(config: Dict[str, Any]) -> Path:
 
 def _make_client(args: argparse.Namespace) -> Qly:
     config = _load_config()
-    api_key: Optional[str] = (
+    api_key: str | None = (
         getattr(args, "api_key", None) or os.environ.get("QLY_API_KEY") or config.get("api_key")
     )
-    base_url: Optional[str] = (
+    base_url: str | None = (
         getattr(args, "base_url", None) or os.environ.get("QLY_BASE_URL") or config.get("base_url")
     )
     if not api_key:
@@ -89,7 +89,7 @@ def _print_json(data: Any) -> None:
     print(json.dumps(data, indent=2, default=str))
 
 
-def _table(rows: List[List[str]], headers: List[str]) -> str:
+def _table(rows: list[list[str]], headers: list[str]) -> str:
     widths = [len(h) for h in headers]
     for row in rows:
         for i, cell in enumerate(row):
@@ -100,15 +100,15 @@ def _table(rows: List[List[str]], headers: List[str]) -> str:
     return "\n".join(lines)
 
 
-def _device_rows(devices: List[Device]) -> List[List[str]]:
+def _device_rows(devices: list[Device]) -> list[list[str]]:
     return [
         [d.provider, d.id, d.name, str(d.qubits), d.type, d.status, d.price or ""]
         for d in devices
     ]
 
 
-def _job_summary(job: Job) -> Dict[str, Any]:
-    summary: Dict[str, Any] = {
+def _job_summary(job: Job) -> dict[str, Any]:
+    summary: dict[str, Any] = {
         "id": job.id,
         "provider": job.provider,
         "device": job.device,
@@ -293,6 +293,10 @@ def _cmd_estimate(args: argparse.Namespace) -> int:
         print(f"cost     ${lo:.2f}-${hi:.2f} (not exact until the run finishes)")
     else:
         print("cost     unavailable")
+    if est.resource_units is not None:
+        own = est.resource_units_basis == "ibm_rule_of_thumb"
+        where = "from your IBM allocation" if own else "IBM resource units"
+        print(f"usage    ~{est.resource_units:.2g} RU {where} (1 RU = 1 minute of QPU time)")
     if est.note:
         print(f"note     {est.note}")
     if est.sufficient_balance is False:
@@ -396,7 +400,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.func(args))

@@ -171,6 +171,30 @@ def test_estimate_range_when_not_exact():
     assert est.cost_cents is None
     assert est.cost_range_cents == {"min": 100, "max": 900}
     assert "QPU-second" in est.note
+    assert est.resource_units is None
+
+
+@responses.activate
+def test_estimate_on_own_ibm_account_reports_resource_units():
+    """On the user's own IBM account Qly charges nothing; the RUs are the answer."""
+    responses.add(
+        responses.POST,
+        f"{BASE}/api/v1/estimate",
+        json={
+            "provider": "ibm",
+            "device": "ibm_fez",
+            "billing": "byok",
+            "exact": True,
+            "cost_cents": 0,
+            "resource_units": 0.0363,
+            "resource_units_max": None,
+            "resource_units_basis": "ibm_rule_of_thumb",
+        },
+    )
+    est = make_client().estimate(qasm="OPENQASM 2.0;", provider="ibm", device="ibm_fez", shots=512)
+    assert est.cost_cents == 0
+    assert est.resource_units == 0.0363
+    assert est.resource_units_basis == "ibm_rule_of_thumb"
 
 
 @responses.activate
