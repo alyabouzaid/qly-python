@@ -254,6 +254,37 @@ because a green test suite can otherwise read as a claim it is not making. If
 you are the first to run a circuit on real hardware through this client and it
 misbehaves, that is worth reporting rather than assuming you held it wrong.
 
+## Running metriq-gym benchmarks on Qly
+
+[metriq-gym](https://github.com/unitaryfoundation/metriq-gym), Unitary
+Foundation's open benchmark tool, reaches hardware through qBraid. The `metriq`
+extra makes Qly a qBraid provider, so metriq-gym can run on any gate-model
+device your Qly key reaches:
+
+```bash
+pip install "qly-sdk[metriq]" metriq-gym
+export QLY_API_KEY=qly_live_...
+
+echo '{"benchmark_name": "WIT", "num_qubits": 6, "shots": 1000}' > wit.json
+mgym job dispatch wit.json -p qly -d clifft:clifft-sim
+mgym job poll latest
+```
+
+Device ids are `provider:device`, as `qly devices` lists them; a bare device id
+works when only one provider has it. Each circuit a benchmark sends is an
+ordinary Qly job, billed to your balance and shown on your Jobs page, so check
+the price with `qly devices` before pointing a large benchmark at real hardware.
+
+Two limits for now:
+
+- Counts are put into Qiskit's bit order per provider (Braket-routed devices
+  return them reversed). A provider whose order Qly hasn't confirmed is refused
+  rather than guessed.
+- Qly's device list has no coupling maps yet, so benchmarks that need one
+  (BSEQ, EPLG) run only on simulators and all-to-all machines.
+
+The same provider works with qBraid directly: `qbraid.runtime.load_provider("qly")`.
+
 ## Configuration
 
 | Argument | Env var | Default |

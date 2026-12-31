@@ -322,7 +322,7 @@ def _circuit_to_qasm(circuit: Any) -> str:
     """Serialize a Qiskit QuantumCircuit to OpenQASM 2.0."""
     # Qiskit >= 1.0 dropped QuantumCircuit.qasm(); qasm2.dumps is the path.
     try:
-        from qiskit.qasm2 import dumps  # type: ignore
+        from qiskit.qasm2 import dumps
 
         return dumps(circuit)
     except ImportError:

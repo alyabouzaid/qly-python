@@ -17,7 +17,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install
-        run: pip install -e ".[dev]"
+        # metriq brings qBraid for the provider tests; qiskit-aer runs the fake
+        # Qly API they talk to. The metriq-gym end-to-end test is skipped here.
+        run: pip install -e ".[dev,metriq]" qiskit-aer
       - name: Lint
         run: ruff check src tests
       - name: Type check
